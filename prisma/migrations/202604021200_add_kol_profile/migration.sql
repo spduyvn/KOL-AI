@@ -1,0 +1,2 @@
+ALTER TABLE "KOL"
+ADD COLUMN "profile" JSONB;

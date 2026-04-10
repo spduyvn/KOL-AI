@@ -1,0 +1,276 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+enum UserRole {
+  admin
+  reviewer
+  editor
+}
+
+enum KOLCategory {
+  news
+  economy
+  spa
+  marketing
+  other
+}
+
+enum KOLStatus {
+  draft
+  active
+  paused
+  under_review
+  archived
+}
+
+enum KOLImageAssetType {
+  generated
+}
+
+enum KOLImageOutfitPreset {
+  casual
+  office
+  gym
+  dress
+  seasonal_fashion
+  custom
+}
+
+enum KOLImageFraming {
+  full_body
+  half_body
+  close_up_portrait
+}
+
+enum LanguageCode {
+  vi
+  ja
+}
+
+enum KnowledgeSourceType {
+  url
+  pdf
+  document
+  note
+}
+
+enum TrustLevel {
+  low
+  medium
+  high
+}
+
+enum ContentType {
+  post
+  caption
+  script
+  idea
+  reply
+}
+
+enum ContentPlatform {
+  facebook
+  tiktok
+  instagram
+  x
+  other
+}
+
+enum SocialPlatform {
+  facebook
+  tiktok
+  instagram
+  x
+  youtube
+  zalo
+  other
+}
+
+enum ContentStatus {
+  draft
+  pending_review
+  approved
+  rejected
+  published
+}
+
+enum StatusLogEntity {
+  kol
+  content
+}
+
+model User {
+  id             String          @id @default(cuid())
+  name           String
+  email          String          @unique
+  role           UserRole        @default(editor)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  contentReviews ContentReview[]
+  statusLogs     StatusLog[]
+}
+
+model KOL {
+  id                String               @id @default(cuid())
+  name              String
+  slug              String               @unique
+  avatarUrl         String
+  baseImageUrl      String
+  category          KOLCategory
+  description       String
+  targetAudience    String
+  toneOfVoice       String
+  personalityTraits String[]
+  allowedTopics     String[]
+  restrictedTopics  String[]
+  contentStyleGuide String
+  postingFrequency  String
+  notes             String?
+  profile           Json?
+  status            KOLStatus            @default(draft)
+  isArchived        Boolean              @default(false)
+  archivedAt        DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  languageProfiles  KOLLanguageProfile[]
+  knowledgeSources  KnowledgeSource[]
+  socialAccounts    SocialAccount[]
+  generatedContents GeneratedContent[]
+  imageAssets       KOLImageAsset[]
+  statusLogs        StatusLog[]
+
+  @@index([category, status])
+  @@index([updatedAt(sort: Desc)])
+}
+
+model KOLImageAsset {
+  id             String               @id @default(cuid())
+  kolId          String
+  type           KOLImageAssetType    @default(generated)
+  imageUrl       String
+  prompt         String
+  finalPrompt    String
+  outfitPreset   KOLImageOutfitPreset @default(custom)
+  framing        KOLImageFraming
+  background     String?
+  pose           String?
+  lighting       String?
+  visualStyle    String?
+  provider       String               @default("nano-banana2")
+  providerTaskId String?
+  quality        String
+  format         String
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  kol            KOL                  @relation(fields: [kolId], references: [id], onDelete: Cascade)
+
+  @@index([kolId, createdAt(sort: Desc)])
+}
+
+model KOLLanguageProfile {
+  id         String       @id @default(cuid())
+  kolId      String
+  language   LanguageCode
+  styleNotes String
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  kol        KOL          @relation(fields: [kolId], references: [id], onDelete: Cascade)
+
+  @@unique([kolId, language])
+}
+
+model KnowledgeSource {
+  id           String              @id @default(cuid())
+  kolId        String
+  name         String
+  sourceType   KnowledgeSourceType
+  reference    String
+  tags         String[]
+  trustLevel   TrustLevel          @default(medium)
+  isActive     Boolean             @default(true)
+  lastSyncedAt DateTime?
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
+  kol          KOL                 @relation(fields: [kolId], references: [id], onDelete: Cascade)
+
+  @@index([kolId, isActive])
+}
+
+model SocialAccount {
+  id         String         @id @default(cuid())
+  kolId      String
+  platform   SocialPlatform
+  handle     String?
+  username   String?
+  password   String?
+  profileUrl String?
+  notes      String?
+  isActive   Boolean        @default(true)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  kol        KOL            @relation(fields: [kolId], references: [id], onDelete: Cascade)
+
+  @@index([kolId, platform])
+}
+
+model GeneratedContent {
+  id            String          @id @default(cuid())
+  kolId         String
+  title         String
+  contentType   ContentType
+  language      LanguageCode
+  platform      ContentPlatform
+  generatedText String
+  status        ContentStatus   @default(draft)
+  qualityScore  Int
+  riskFlag      Boolean         @default(false)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  kol           KOL             @relation(fields: [kolId], references: [id], onDelete: Cascade)
+  reviews       ContentReview[]
+  statusLogs    StatusLog[]
+
+  @@index([kolId, status])
+  @@index([language, status])
+}
+
+model ContentReview {
+  id                 String           @id @default(cuid())
+  generatedContentId String
+  reviewerId         String?
+  reviewerName       String
+  reviewNote         String
+  status             ContentStatus
+  reviewedAt         DateTime         @default(now())
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  generatedContent   GeneratedContent @relation(fields: [generatedContentId], references: [id], onDelete: Cascade)
+  reviewer           User?            @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([generatedContentId, reviewedAt(sort: Desc)])
+}
+
+model StatusLog {
+  id             String            @id @default(cuid())
+  entityType     StatusLogEntity
+  entityId       String
+  kolId          String?
+  contentId      String?
+  previousStatus String?
+  nextStatus     String
+  note           String?
+  actorId        String?
+  createdAt      DateTime          @default(now())
+  kol            KOL?              @relation(fields: [kolId], references: [id], onDelete: Cascade)
+  content        GeneratedContent? @relation(fields: [contentId], references: [id], onDelete: Cascade)
+  actor          User?             @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId, createdAt(sort: Desc)])
+}

@@ -278,19 +278,19 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
         kolId={kol.id}
         kolName={viName}
         baseImageUrl={kol.baseImageUrl}
-        imageAssets={kol.imageAssets.map((asset) => ({
+        imageAssets={kol.imageAssets.filter((asset) => asset.type === "generated").map((asset) => ({
           id: asset.id,
           imageUrl: asset.imageUrl,
-          prompt: asset.prompt,
-          finalPrompt: asset.finalPrompt,
-          outfitPreset: asset.outfitPreset,
-          framing: asset.framing,
+          prompt: asset.prompt ?? "",
+          finalPrompt: asset.finalPrompt ?? "",
+          outfitPreset: asset.outfitPreset ?? "custom",
+          framing: asset.framing ?? "half_body",
           background: asset.background,
           pose: asset.pose,
           lighting: asset.lighting,
           visualStyle: asset.visualStyle,
-          quality: asset.quality,
-          format: asset.format,
+          quality: asset.quality ?? "high",
+          format: asset.format ?? "png",
           createdAt: asset.createdAt.toISOString()
         }))}
       />

@@ -6,7 +6,7 @@ type Option = {
 };
 
 type SelectProps = React.SelectHTMLAttributes<HTMLSelectElement> & {
-  options: Option[];
+  options: readonly Option[];
   placeholder?: string;
 };
 

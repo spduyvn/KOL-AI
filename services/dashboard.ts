@@ -1,6 +1,33 @@
+import { CONTENT_DISABLED } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
 
 export async function getDashboardMetrics() {
+  if (CONTENT_DISABLED) {
+    const [totalKOLs, activeKOLs, kolsByCategory] = await Promise.all([
+      prisma.kOL.count({ where: { isArchived: false } }),
+      prisma.kOL.count({ where: { isArchived: false, status: "active" } }),
+      prisma.kOL.groupBy({
+        by: ["category"],
+        where: { isArchived: false },
+        _count: { category: true }
+      })
+    ]);
+
+    return {
+      totalKOLs,
+      activeKOLs,
+      pendingReviewContents: 0,
+      publishedContents: 0,
+      flaggedContents: 0,
+      kolsByCategory: kolsByCategory.map((row) => ({
+        category: row.category,
+        total: row._count.category
+      })),
+      contentsByStatus: [],
+      contentsByLanguage: []
+    };
+  }
+
   const [totalKOLs, activeKOLs, pendingReviewContents, publishedContents, flaggedContents] =
     await prisma.$transaction([
       prisma.kOL.count({ where: { isArchived: false } }),

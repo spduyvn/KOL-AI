@@ -1,8 +1,13 @@
 import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
+import { CONTENT_DISABLED, ContentDisabledError } from "@/lib/features";
 import { createReview } from "@/services/kols";
 
 export async function POST(request: Request) {
+  if (CONTENT_DISABLED) {
+    return NextResponse.json({ message: "Content features are temporarily disabled" }, { status: 404 });
+  }
+
   try {
     const body = await request.json();
     const data = await createReview(body);
@@ -13,6 +18,10 @@ export async function POST(request: Request) {
 }
 
 function handleApiError(error: unknown) {
+  if (error instanceof ContentDisabledError) {
+    return NextResponse.json({ message: error.message }, { status: 404 });
+  }
+
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     return NextResponse.json(
       { message: "Database request failed", code: error.code },

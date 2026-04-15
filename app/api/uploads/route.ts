@@ -3,6 +3,7 @@ import { extname, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { isCloudinaryConfigured, uploadFileToCloudinary } from "@/lib/cloudinary";
+import { getUploadsDir } from "@/lib/upload-storage";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 const MAX_FILE_SIZE = 20 * 1024 * 1024;
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
-    const uploadsDir = join(process.cwd(), "public", "uploads");
+    const uploadsDir = getUploadsDir();
     await mkdir(uploadsDir, { recursive: true });
 
     const extension = extname(file.name) || ".png";

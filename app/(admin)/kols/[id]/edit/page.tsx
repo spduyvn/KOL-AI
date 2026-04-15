@@ -3,6 +3,61 @@ import { KOLForm } from "@/components/kols/kol-form";
 import { PageHeader } from "@/components/ui/page-header";
 import { getKolById } from "@/services/kols";
 
+type KolProfile = {
+  persona?: {
+    name?: { vi?: string; ja?: string };
+    age?: number;
+    gender?: "female" | "male" | "other";
+    nationality?: string;
+    location?: string;
+    languages?: string[];
+  };
+  archetype?: {
+    role?: string;
+    expertise_level?: "beginner" | "intermediate" | "expert";
+    topics?: string[];
+  };
+  personality?: {
+    traits?: string[];
+    tone?: { vi?: string; ja?: string };
+    style?: string[];
+    values?: string[];
+  };
+  appearance?: {
+    description?: string;
+    style_keywords?: string[];
+    signature?: string[];
+  };
+  content_strategy?: {
+    platforms?: string[];
+    formats?: string[];
+    pillars?: string[];
+    posting_frequency?: string;
+  };
+  language_behavior?: {
+    vi?: { style?: string; common_phrases?: string[] };
+    ja?: { style?: string; common_phrases?: string[] };
+  };
+  audience?: {
+    target_age?: string;
+    interests?: string[];
+    pain_points?: string[];
+  };
+  branding?: {
+    slogan?: { vi?: string; ja?: string };
+    hashtags?: string[];
+  };
+  monetization?: {
+    methods?: string[];
+    categories?: string[];
+  };
+  ai_behavior?: {
+    content_rules?: string[];
+    do_not?: string[];
+    response_style?: string;
+  };
+};
+
 function listToText(value?: string[]) {
   return value?.join(", ") ?? "";
 }
@@ -12,11 +67,11 @@ export default async function EditKOLPage({ params }: { params: Promise<{ id: st
   const kol = await getKolById(id);
   if (!kol) notFound();
 
-  const profile = (kol.profile ?? {}) as Record<string, any>;
+  const profile = (kol.profile ?? {}) as KolProfile;
 
   return (
     <div className="space-y-8">
-      <PageHeader title={`Chá»‰nh sá»­a ${kol.name}`} description="Cáº­p nháº­t toÃ n bá»™ profile, persona vÃ  hÃ nh vi AI cá»§a KOL." />
+      <PageHeader title={`Chỉnh sửa ${kol.name}`} description="Cập nhật toàn bộ profile, persona và hành vi AI của KOL." />
       <KOLForm
         mode="edit"
         kolId={kol.id}

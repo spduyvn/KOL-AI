@@ -1,7 +1,9 @@
+import { notFound } from "next/navigation";
 import { ContentForm } from "@/components/contents/content-form";
 import { ContentTable } from "@/components/contents/content-table";
 import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
+import { CONTENT_DISABLED } from "@/lib/features";
 import { listContents, listKols } from "@/services/kols";
 
 export default async function ContentsPage({
@@ -9,6 +11,10 @@ export default async function ContentsPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
+  if (CONTENT_DISABLED) {
+    notFound();
+  }
+
   const params = await searchParams;
   const data = await listContents(params);
   const kols = await listKols({ page: "1", pageSize: "50" });

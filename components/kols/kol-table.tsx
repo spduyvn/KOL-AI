@@ -22,6 +22,7 @@ import {
   TableHeader,
   TableRow
 } from "@/components/ui/table";
+import { CONTENT_DISABLED } from "@/lib/features";
 import { formatDate } from "@/lib/utils";
 import type { KOLListItem } from "@/types";
 import { toast } from "@/hooks/use-toast";
@@ -29,27 +30,27 @@ import { toast } from "@/hooks/use-toast";
 const columnHelper = createColumnHelper<KOLListItem>();
 
 const categoryOptions = [
-  { label: "Tất cả danh mục", value: "" },
-  { label: "Tin tức", value: KOLCategory.news },
-  { label: "Kinh tế", value: KOLCategory.economy },
+  { label: "Tat ca danh muc", value: "" },
+  { label: "Tin tuc", value: KOLCategory.news },
+  { label: "Kinh te", value: KOLCategory.economy },
   { label: "Spa", value: KOLCategory.spa },
   { label: "Marketing", value: KOLCategory.marketing },
-  { label: "Khác", value: KOLCategory.other }
+  { label: "Khac", value: KOLCategory.other }
 ];
 
 const statusOptions = [
-  { label: "Tất cả trạng thái", value: "" },
-  { label: "Nháp", value: KOLStatus.draft },
-  { label: "Đang hoạt động", value: KOLStatus.active },
-  { label: "Tạm dừng", value: KOLStatus.paused },
-  { label: "Chờ duyệt", value: KOLStatus.under_review },
-  { label: "Lưu trữ", value: KOLStatus.archived }
+  { label: "Tat ca trang thai", value: "" },
+  { label: "Nhap", value: KOLStatus.draft },
+  { label: "Dang hoat dong", value: KOLStatus.active },
+  { label: "Tam dung", value: KOLStatus.paused },
+  { label: "Cho duyet", value: KOLStatus.under_review },
+  { label: "Luu tru", value: KOLStatus.archived }
 ];
 
 const languageOptions = [
-  { label: "Tất cả ngôn ngữ", value: "" },
-  { label: "Tiếng Việt", value: LanguageCode.vi },
-  { label: "Tiếng Nhật", value: LanguageCode.ja }
+  { label: "Tat ca ngon ngu", value: "" },
+  { label: "Tieng Viet", value: LanguageCode.vi },
+  { label: "Tieng Nhat", value: LanguageCode.ja }
 ];
 
 export function KOLTable({
@@ -71,8 +72,11 @@ export function KOLTable({
     search: initialFilters.search ?? ""
   });
 
-  const columns = useMemo(
-    () => [
+  const columns = useMemo(() => {
+    // TanStack column defs become hard to express once a feature-flagged column is conditionally inserted.
+    // Keep the write scope narrow here rather than refactoring the whole table typing surface.
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const primaryColumns: any[] = [
       columnHelper.accessor("avatarUrl", {
         header: "Avatar",
         cell: ({ row }) => (
@@ -84,7 +88,7 @@ export function KOLTable({
         )
       }),
       columnHelper.accessor("name", {
-        header: "Tên",
+        header: "Ten",
         cell: ({ row }) => (
           <div>
             <p className="font-semibold text-slate-900">{row.original.name}</p>
@@ -93,12 +97,12 @@ export function KOLTable({
         )
       }),
       columnHelper.accessor("category", {
-        header: "Danh mục",
+        header: "Danh muc",
         cell: (info) => <Badge>{info.getValue()}</Badge>
       }),
       columnHelper.display({
         id: "languages",
-        header: "Ngôn ngữ",
+        header: "Ngon ngu",
         cell: ({ row }) => (
           <div className="flex flex-wrap gap-2">
             {row.original.languageProfiles.map((profile) => (
@@ -108,21 +112,31 @@ export function KOLTable({
         )
       }),
       columnHelper.accessor("status", {
-        header: "Trạng thái",
+        header: "Trang thai",
         cell: (info) => <Badge variant={info.getValue()}>{info.getValue()}</Badge>
-      }),
-      columnHelper.display({
-        id: "contentCount",
-        header: "Số nội dung",
-        cell: ({ row }) => row.original._count.generatedContents
-      }),
+      })
+    ];
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const contentColumns: any[] = CONTENT_DISABLED
+      ? []
+      : [
+          columnHelper.display({
+            id: "contentCount",
+            header: "So noi dung",
+            cell: ({ row }) => row.original._count.generatedContents
+          })
+        ];
+
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const trailingColumns: any[] = [
       columnHelper.accessor("updatedAt", {
-        header: "Cập nhật lần cuối",
+        header: "Cap nhat lan cuoi",
         cell: (info) => formatDate(info.getValue())
       }),
       columnHelper.display({
         id: "actions",
-        header: "Thao tác",
+        header: "Thao tac",
         cell: ({ row }) => (
           <div className="flex gap-2">
             <Link href={`/kols/${row.original.id}`}>
@@ -132,16 +146,17 @@ export function KOLTable({
             </Link>
             <Link href={`/kols/${row.original.id}/edit`}>
               <Button variant="outline" size="sm">
-                Sửa
+                Sua
               </Button>
             </Link>
             <ArchiveKolButton id={row.original.id} name={row.original.name} />
           </div>
         )
       })
-    ],
-    []
-  );
+    ];
+
+    return [...primaryColumns, ...contentColumns, ...trailingColumns];
+  }, []);
 
   const table = useReactTable({
     data,
@@ -181,14 +196,14 @@ export function KOLTable({
             onChange={(event) => setFilters((prev) => ({ ...prev, language: event.target.value }))}
           />
           <Input
-            placeholder="Tìm theo tên hoặc slug"
+            placeholder="Tim theo ten hoac slug"
             value={filters.search}
             onChange={(event) => setFilters((prev) => ({ ...prev, search: event.target.value }))}
           />
         </div>
         <div className="flex gap-3">
           <Button onClick={() => navigate()} disabled={isPending}>
-            Áp dụng bộ lọc
+            Ap dung bo loc
           </Button>
           <Button
             variant="ghost"
@@ -198,7 +213,7 @@ export function KOLTable({
               navigate(1, reset);
             }}
           >
-            Đặt lại
+            Dat lai
           </Button>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-slate-100">
@@ -235,7 +250,7 @@ export function KOLTable({
           </p>
           <div className="flex gap-2">
             <Button variant="outline" size="sm" disabled={currentPage <= 1} onClick={() => navigate(currentPage - 1)}>
-              Trước
+              Truoc
             </Button>
             <Button
               variant="outline"
@@ -261,7 +276,7 @@ function ArchiveKolButton({ id, name }: { id: string; name: string }) {
       size="sm"
       disabled={isPending}
       onClick={() => {
-        if (!window.confirm(`Lưu trữ ${name}? Bản ghi vẫn được giữ lại nhưng sẽ ẩn khỏi danh sách hoạt động.`)) {
+        if (!window.confirm(`Luu tru ${name}? Ban ghi van duoc giu lai nhung se an khoi danh sach hoat dong.`)) {
           return;
         }
 
@@ -271,20 +286,20 @@ function ArchiveKolButton({ id, name }: { id: string; name: string }) {
 
             if (!response.ok) {
               toast({
-                title: "Lưu trữ thất bại",
-                description: "Không thể lưu trữ AI KOL này.",
+                title: "Luu tru that bai",
+                description: "Khong the luu tru AI KOL nay.",
                 variant: "destructive"
               });
               return;
             }
 
-            toast({ title: "Đã lưu trữ", description: `${name} đã được chuyển sang trạng thái lưu trữ.` });
+            toast({ title: "Da luu tru", description: `${name} da duoc chuyen sang trang thai luu tru.` });
             window.location.reload();
           })();
         });
       }}
     >
-      Lưu trữ
+      Luu tru
     </Button>
   );
 }

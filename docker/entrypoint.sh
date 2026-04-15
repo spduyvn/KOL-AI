@@ -7,6 +7,10 @@ fi
 
 npx prisma generate
 npx prisma migrate deploy
-npx prisma db seed
+
+if [ "${RUN_DB_SEED:-false}" = "true" ]; then
+  npx prisma db seed
+fi
+
 echo "Starting Next.js dev server..."
 exec npm run dev

@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KolImageStudio } from "@/components/kols/kol-image-studio";
+import { KolJsonCopyButton } from "@/components/kols/kol-json-copy-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReviewForm } from "@/components/contents/review-form";
+import { CONTENT_DISABLED } from "@/lib/features";
 import { formatDate } from "@/lib/utils";
 import { getKolById } from "@/services/kols";
 
@@ -75,7 +77,9 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
   }
 
   const profile = (kol.profile ?? {}) as KolProfile;
-  const latestPendingReview = kol.generatedContents.find((content) => content.status === "pending_review");
+  const latestPendingReview = CONTENT_DISABLED
+    ? null
+    : kol.generatedContents.find((content) => content.status === "pending_review");
   const viName = profile.persona?.name?.vi ?? kol.name;
   const jaName = profile.persona?.name?.ja ?? kol.slug;
 
@@ -144,6 +148,7 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
       isActive: account.isActive
     }))
   };
+  const exportJsonString = JSON.stringify(exportJson, null, 2);
 
   return (
     <div className="space-y-8">
@@ -301,11 +306,11 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
             <CardTitle>JSON KOL</CardTitle>
             <p className="mt-1 text-sm text-slate-500">Du lieu JSON theo dung format profile de lay va tai su dung.</p>
           </div>
-          <Badge>Export</Badge>
+          <KolJsonCopyButton value={exportJsonString} />
         </CardHeader>
         <CardContent>
-          <pre className="overflow-x-auto rounded-2xl border border-slate-200 bg-slate-950 p-5 text-xs leading-6 text-slate-100">
-            <code>{JSON.stringify(exportJson, null, 2)}</code>
+          <pre className="max-h-72 overflow-auto rounded-2xl border border-slate-200 bg-slate-950 p-4 text-xs leading-5 text-slate-100">
+            <code>{exportJsonString}</code>
           </pre>
         </CardContent>
       </Card>
@@ -371,7 +376,7 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
         </Card>
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-2">
+      {!CONTENT_DISABLED ? <div className="grid gap-5 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Noi dung gan day</CardTitle>
@@ -420,7 +425,7 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
 
           {latestPendingReview ? <ReviewForm defaultContentId={latestPendingReview.id} /> : null}
         </div>
-      </div>
+      </div> : null}
     </div>
   );
 }

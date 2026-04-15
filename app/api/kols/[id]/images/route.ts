@@ -8,9 +8,20 @@ import { Prisma } from "@prisma/client";
 import { writeAppLog } from "@/lib/file-logger";
 import { getBaseUrl, runNanoBananaGeneration } from "@/lib/nano-banana";
 import { prisma } from "@/lib/prisma";
+import { getUploadsDir } from "@/lib/upload-storage";
 import { kolImageGenerationSchema } from "@/lib/validations";
 import { createKolImageAsset } from "@/services/kols";
 import { buildKolImageFallbackPrompt, buildKolImagePrompt } from "@/utils/promptBuilder";
+
+type KolImageProfile = {
+  persona?: {
+    name?: { vi?: string };
+  };
+  appearance?: {
+    description?: string;
+    signature?: string[];
+  };
+};
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -32,7 +43,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       return NextResponse.json({ message: "Khong tim thay KOL" }, { status: 404 });
     }
 
-    const profile = (kol.profile ?? {}) as Record<string, any>;
+    const profile = (kol.profile ?? {}) as KolImageProfile;
     const appearance = profile.appearance ?? {};
     const finalPrompt = buildKolImagePrompt({
       kolName: profile.persona?.name?.vi ?? kol.name,
@@ -198,7 +209,7 @@ async function persistRemoteImage(url: string, format: string) {
 
   const buffer = Buffer.from(await response.arrayBuffer());
   const extension = extname(new URL(url).pathname) || `.${format}`;
-  const uploadsDir = join(process.cwd(), "public", "uploads");
+  const uploadsDir = getUploadsDir();
   const fileName = `${Date.now()}-${randomUUID()}${extension}`;
 
   await mkdir(uploadsDir, { recursive: true });

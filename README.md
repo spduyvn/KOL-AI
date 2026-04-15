@@ -39,7 +39,8 @@ types/
 2. Run `docker compose up --build`.
 3. Open `http://localhost:3000`.
 
-The app container runs Prisma generate, applies migrations, seeds demo data, and starts Next.js dev mode.
+The app container runs Prisma generate, applies migrations, and starts Next.js dev mode.
+Seed data is optional and only runs when `RUN_DB_SEED=true`.
 
 ## Useful Commands
 - `docker compose up --build`

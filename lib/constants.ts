@@ -19,6 +19,7 @@ export const KOL_IMAGE_FRAMINGS = [
   "half_body",
   "close_up_portrait"
 ] as const;
+export const PRODUCT_TYPES = ["clothing", "bag", "cosmetic", "small_item"] as const;
 export const SUPPORTED_LANGUAGES = ["vi", "ja"] as const;
 export const CONTENT_TYPES = ["post", "caption", "script", "idea", "reply"] as const;
 export const CONTENT_STATUSES = [

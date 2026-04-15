@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { assertContentEnabled } from "@/lib/features";
 import { prisma } from "@/lib/prisma";
 import {
   contentPayloadSchema,
@@ -285,6 +286,7 @@ export async function createKolImageAsset(
 }
 
 export async function listContents(searchParams: Record<string, string | string[] | undefined>) {
+  assertContentEnabled();
   const query = contentQuerySchema.parse(searchParams);
   const where: Prisma.GeneratedContentWhereInput = {
     ...(query.status ? { status: query.status as never } : {}),
@@ -316,6 +318,7 @@ export async function listContents(searchParams: Record<string, string | string[
 }
 
 export async function createContent(payload: unknown) {
+  assertContentEnabled();
   const data = contentPayloadSchema.parse(payload);
 
   return prisma.$transaction(async (tx) => {
@@ -334,6 +337,7 @@ export async function createContent(payload: unknown) {
 }
 
 export async function createReview(payload: unknown) {
+  assertContentEnabled();
   const data = reviewPayloadSchema.parse(payload);
 
   return prisma.$transaction(async (tx) => {

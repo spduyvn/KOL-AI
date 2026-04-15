@@ -31,7 +31,7 @@ export async function uploadBufferToCloudinary(
   });
 
   const formData = new FormData();
-  formData.append("file", new Blob([buffer]));
+  formData.append("file", new Blob([new Uint8Array(buffer)]));
   formData.append("api_key", process.env.CLOUDINARY_API_KEY!);
   formData.append("timestamp", timestamp);
   formData.append("public_id", publicId);

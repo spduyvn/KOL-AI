@@ -42,6 +42,13 @@ export const MERGE_STYLE_OPTIONS = [
   { label: "Cinematic", value: "cinematic" }
 ] as const;
 
+export const PRODUCT_TYPE_OPTIONS = [
+  { label: "Clothing", value: "clothing" },
+  { label: "Bag", value: "bag" },
+  { label: "Cosmetic", value: "cosmetic" },
+  { label: "Small item", value: "small_item" }
+] as const;
+
 export const KOL_OUTFIT_PRESET_OPTIONS = [
   { label: "Casual", value: "casual" },
   { label: "Office", value: "office" },
@@ -62,6 +69,7 @@ export type ImageFormat = (typeof FORMAT_OPTIONS)[number]["value"];
 export type CharacterFraming = (typeof FRAMING_OPTIONS)[number]["value"];
 export type CameraAngle = (typeof CAMERA_ANGLE_OPTIONS)[number]["value"];
 export type MergeStyle = (typeof MERGE_STYLE_OPTIONS)[number]["value"];
+export type ProductType = (typeof PRODUCT_TYPE_OPTIONS)[number]["value"];
 export type KOLOutfitPreset = (typeof KOL_OUTFIT_PRESET_OPTIONS)[number]["value"];
 export type KOLFraming = (typeof KOL_FRAMING_OPTIONS)[number]["value"];
 
@@ -209,6 +217,42 @@ export function buildMergeCharacterOutfitPrompt(style?: MergeStyle) {
     return basePrompt;
   }
   return `${basePrompt} Rendered in a ${style} aesthetic with ultra-high detail.`;
+}
+
+export function buildApplyProductPrompt({
+  productType,
+  userPrompt
+}: {
+  productType: ProductType;
+  userPrompt?: string;
+}) {
+  const productBehaviorPrompt = {
+    clothing:
+      "Apply the clothing from the product image onto the character. Replace or layer wardrobe naturally, fit it to the body and pose, preserve the same face and body identity, and keep realistic fabric folds, lighting, and shadows.",
+    bag:
+      "Attach the bag from the product image to the character in a natural shoulder or hand position based on the pose. Match scale, perspective, contact points, lighting, and shadows while preserving identity.",
+    cosmetic:
+      "Place the cosmetic product naturally in the character's hand or near the face. If appropriate, subtly show the cosmetic effect such as lipstick tone or skincare glow without changing the person's identity.",
+    small_item:
+      "Place the small item from the product image into the character's hand with believable grip, finger wrap, scale, perspective, lighting, and shadows while preserving the same identity."
+  } satisfies Record<ProductType, string>;
+
+  const commonInstructions = [
+    "Use the first image as the character identity reference and keep the same face, hairstyle, body shape, and skin tone.",
+    "Use the second image as the exact product reference.",
+    "Match the product to the character with realistic placement, scale, rotation, perspective, material response, lighting, and shadow.",
+    "Maintain a photorealistic commercial fashion result and avoid changing the character's identity."
+  ];
+
+  const normalizedUserPrompt = normalizeImagePrompt(userPrompt);
+
+  return [
+    ...commonInstructions,
+    productBehaviorPrompt[productType],
+    normalizedUserPrompt ? `Additional direction: ${normalizedUserPrompt}.` : ""
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 export function buildKolImagePrompt({

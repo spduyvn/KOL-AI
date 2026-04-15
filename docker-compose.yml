@@ -14,7 +14,7 @@ services:
     volumes:
       - .:/app
       - /app/node_modules
-      - media_data:/app/media
+      - uploads_data:/app/public/uploads
     command: /app/docker/entrypoint.sh
 
   db:
@@ -37,4 +37,4 @@ services:
 
 volumes:
   postgres_data:
-  media_data:
+  uploads_data:

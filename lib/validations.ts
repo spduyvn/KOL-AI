@@ -159,3 +159,11 @@ export const reviewPayloadSchema = z.object({
   status: enumFrom(CONTENT_STATUSES),
   reviewedAt: z.string().datetime().optional()
 });
+
+export const aiStudioImageGenerationSchema = z.object({
+  prompt: z.string().trim().min(10),
+  number_of_images: z.number().int().min(1).max(5),
+  image_size: z.string().trim().min(3).optional().default("1024x1024"),
+  quality: z.enum(["low", "medium", "high"]).default("high"),
+  kolId: z.string().trim().min(1).optional()
+});

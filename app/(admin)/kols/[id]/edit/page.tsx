@@ -79,6 +79,8 @@ export default async function EditKOLPage({ params }: { params: Promise<{ id: st
           slug: kol.slug,
           avatarUrl: kol.avatarUrl,
           baseImageUrl: kol.baseImageUrl ?? kol.avatarUrl,
+          videoBasePrompt: kol.videoBasePrompt ?? kol.defaultPrompt ?? "",
+          videoBaseNegativePrompt: kol.videoBaseNegativePrompt ?? kol.defaultNegativePrompt ?? "",
           status: kol.status,
           category: kol.category,
           notes: kol.notes ?? "",

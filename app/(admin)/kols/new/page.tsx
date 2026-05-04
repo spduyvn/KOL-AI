@@ -15,6 +15,8 @@ export default function NewKOLPage() {
           slug: "",
           avatarUrl: "",
           baseImageUrl: "",
+          videoBasePrompt: "",
+          videoBaseNegativePrompt: "",
           status: KOLStatus.draft,
           category: KOLCategory.news,
           notes: "",

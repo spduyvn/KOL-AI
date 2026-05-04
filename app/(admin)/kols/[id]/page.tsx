@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { KolImageStudio } from "@/components/kols/kol-image-studio";
+import { KolImageToVideo } from "@/components/kols/kol-image-to-video";
 import { KolJsonCopyButton } from "@/components/kols/kol-json-copy-button";
 import { PageHeader } from "@/components/ui/page-header";
 import { ReviewForm } from "@/components/contents/review-form";
@@ -66,7 +67,74 @@ type KolProfile = {
     do_not?: string[];
     response_style?: string;
   };
+  default_prompt?: string;
+  default_negative_prompt?: string;
+  default_aspect_ratio?: "16:9" | "9:16" | "1:1";
 };
+
+type KolBasePromptPreset = {
+  basePrompt: string;
+  sceneTemplate: string;
+  voiceAndScript: string;
+  negativePrompt: string;
+};
+
+const KOL_BASE_PROMPT_PRESETS: Record<string, KolBasePromptPreset> = {
+  "yuna-creator-marketing": {
+    basePrompt: `Yuna, 23-year-old Japanese-Vietnamese female creator coach. Modern streetwear outfit - bright pastel tones, clean cut. Slim fit, confident posture. Long black hair, natural makeup, expressive eyes. Always on-camera energy: quick gestures, forward-leaning stance.
+
+Filming style: vertical 9:16 short-form video, social-first aesthetic. Bright studio or minimal urban background. Ring light or soft window light. Clean, uncluttered background. Color palette: white, soft pink, lime accents.
+
+MAINTAIN CONSISTENT: same face, same hair, same outfit color palette across all scenes.`,
+    sceneTemplate: `Yuna stands facing camera, slightly left-of-center frame. White or soft-lit minimal background. She speaks directly to camera with high energy - slight forward lean, hand gestures to emphasize points. Quick cuts every 2-3 seconds. Bright studio lighting. Caption overlay space at bottom 20% of frame.
+
+Style: TikTok creator POV, not corporate. Casual but sharp.`,
+    voiceAndScript: `Voice style: young female, energetic, fast-paced with clear diction. Bilingual Vietnamese-Japanese natural accent. Warm but direct - no filler pauses. Emphasizes numbers and action words. Ends sentences with upward inflection on calls-to-action.
+
+Speed: 1.1-1.2x normal. Tone: coaching, encouraging, slightly playful.
+
+HOOK (0-3s): [Cau hoi gay to mo hoac con so bat ngo]
+Vi du: "90% creator bo cuoc o tuan thu 3 - day la ly do:"
+
+BODY (3-40s): Checklist nhanh ne:
+-> Buoc 1: [Hanh dong cu the]
+-> Buoc 2: [Hanh dong cu the]
+-> Buoc 3: [Hanh dong cu the]
+
+CTA (40-60s): "Luu video nay lai. Lam truoc 3 buoc nay hom nay."
+#creatorgrowth #contentsystem #socialmedia`,
+    negativePrompt:
+      "ugly, deformed, blurry face, inconsistent face, different person, age change, wrinkles, old appearance, dark clothing, heavy makeup, gothic style, low energy, slow movement, corporate suit, formal wear, boring background, cluttered room, low light, grainy, watermark, text artifacts, male presenter, different hair color, different hair length"
+  }
+};
+
+function getKolBasePromptPreset(kol: { id: string; slug: string; name: string }) {
+  const normalizedKeys = [kol.slug, kol.id, kol.name]
+    .filter(Boolean)
+    .map((value) => value.trim().toLowerCase());
+
+  for (const key of normalizedKeys) {
+    const preset = KOL_BASE_PROMPT_PRESETS[key];
+    if (preset) {
+      return preset;
+    }
+  }
+
+  return null;
+}
+
+function buildVideoPromptFromSections(sections: Omit<KolBasePromptPreset, "negativePrompt">) {
+  return [
+    "Base Prompt:",
+    sections.basePrompt,
+    "",
+    "Scene Templates:",
+    sections.sceneTemplate,
+    "",
+    "Voice & Script:",
+    sections.voiceAndScript
+  ].join("\n");
+}
 
 export default async function KOLDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -149,6 +217,20 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
     }))
   };
   const exportJsonString = JSON.stringify(exportJson, null, 2);
+  const kolBasePromptPreset = getKolBasePromptPreset({ id: kol.id, slug: kol.slug, name: kol.name });
+  const defaultPrompt =
+    kol.videoBasePrompt ??
+    kol.defaultPrompt ??
+    (kolBasePromptPreset ? buildVideoPromptFromSections(kolBasePromptPreset) : null) ??
+    profile.default_prompt ??
+    `Keep ${viName} identity consistent with the source image, preserve facial features, and generate stable motion.`;
+  const defaultNegativePrompt =
+    kol.videoBaseNegativePrompt ??
+    kol.defaultNegativePrompt ??
+    kolBasePromptPreset?.negativePrompt ??
+    profile.default_negative_prompt ??
+    "identity shift, flicker, deformed face, low quality, blurry details, unstable hands, inconsistent lighting";
+  const defaultAspectRatio = isValidAspectRatio(profile.default_aspect_ratio) ? profile.default_aspect_ratio : "16:9";
 
   return (
     <div className="space-y-8">
@@ -296,6 +378,29 @@ export default async function KOLDetailPage({ params }: { params: Promise<{ id: 
           visualStyle: asset.visualStyle,
           quality: asset.quality ?? "high",
           format: asset.format ?? "png",
+          createdAt: asset.createdAt.toISOString()
+        }))}
+      />
+
+      <KolImageToVideo
+        kolId={kol.id}
+        kolName={viName}
+        defaultPrompt={defaultPrompt}
+        defaultNegativePrompt={defaultNegativePrompt}
+        defaultAspectRatio={defaultAspectRatio}
+        imageAssets={kol.imageAssets.filter((asset) => asset.type === "generated").map((asset) => ({
+          id: asset.id,
+          imageUrl: asset.imageUrl,
+          prompt: asset.prompt ?? ""
+        }))}
+        videoAssets={kol.videoAssets.map((asset) => ({
+          id: asset.id,
+          videoUrl: asset.videoUrl,
+          thumbnailUrl: asset.thumbnailUrl,
+          prompt: asset.prompt,
+          duration: asset.duration,
+          mode: asset.mode,
+          aspectRatio: extractAspectRatio(asset.metadata),
           createdAt: asset.createdAt.toISOString()
         }))}
       />
@@ -494,4 +599,17 @@ function LanguageBehaviorCard({ language, style, phrases }: { language: string; 
 
 function joinList(value?: string[]) {
   return value && value.length ? value.join(", ") : "N/A";
+}
+
+function isValidAspectRatio(value: unknown): value is "16:9" | "9:16" | "1:1" {
+  return value === "16:9" || value === "9:16" || value === "1:1";
+}
+
+function extractAspectRatio(metadata: unknown): "16:9" | "9:16" | "1:1" | undefined {
+  if (!metadata || typeof metadata !== "object") {
+    return undefined;
+  }
+
+  const value = (metadata as Record<string, unknown>).aspect_ratio;
+  return isValidAspectRatio(value) ? value : undefined;
 }

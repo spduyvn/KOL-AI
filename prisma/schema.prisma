@@ -49,6 +49,18 @@ enum KOLImageFraming {
   close_up_portrait
 }
 
+enum ImageToVideoMode {
+  standard
+  pro
+  fast
+}
+
+enum VideoGenerationStatus {
+  processing
+  done
+  failed
+}
+
 enum LanguageCode {
   vi
   ja
@@ -132,6 +144,10 @@ model KOL {
   restrictedTopics  String[]
   contentStyleGuide String
   postingFrequency  String
+  defaultPrompt     String?
+  defaultNegativePrompt String?
+  videoBasePrompt   String?
+  videoBaseNegativePrompt String?
   notes             String?
   profile           Json?
   status            KOLStatus            @default(draft)
@@ -144,7 +160,9 @@ model KOL {
   socialAccounts    SocialAccount[]
   generatedContents GeneratedContent[]
   imageAssets       KOLImageAsset[]
+  videoAssets       KOLVideoAsset[]
   aiStudioImages    AIStudioImage[]
+  videoJobs         VideoGenerationJob[]
   statusLogs        StatusLog[]
 
   @@index([category, status])
@@ -171,7 +189,61 @@ model KOLImageAsset {
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
   kol            KOL                  @relation(fields: [kolId], references: [id], onDelete: Cascade)
+  sourceVideos   KOLVideoAsset[]
+  videoJobs      VideoGenerationJob[]
 
+  @@index([kolId, createdAt(sort: Desc)])
+}
+
+model KOLVideoAsset {
+  id             String          @id @default(cuid())
+  kolId          String
+  sourceImageId  String?
+  videoUrl       String
+  thumbnailUrl   String?
+  prompt         String
+  negativePrompt String?
+  modelName      String
+  duration       Int
+  mode           ImageToVideoMode
+  cfgScale       Float
+  provider       String          @default("kling")
+  providerTaskId String?
+  metadata       Json?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  kol            KOL             @relation(fields: [kolId], references: [id], onDelete: Cascade)
+  sourceImage    KOLImageAsset?  @relation(fields: [sourceImageId], references: [id], onDelete: SetNull)
+
+  @@index([kolId, createdAt(sort: Desc)])
+  @@index([sourceImageId, createdAt(sort: Desc)])
+}
+
+model VideoGenerationJob {
+  id              String                @id @default(cuid())
+  kolId           String?
+  sourceImageId   String?
+  sourceImageUrl  String
+  prompt          String
+  negativePrompt  String?
+  modelName       String
+  duration        Int
+  mode            ImageToVideoMode
+  cfgScale        Float
+  saveToKol       Boolean               @default(false)
+  status          VideoGenerationStatus @default(processing)
+  generatedVideo  String?
+  thumbnailUrl    String?
+  providerTaskId  String?
+  providerPayload Json?
+  errorMessage    String?
+  attempts        Int                   @default(0)
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  kol             KOL?                  @relation(fields: [kolId], references: [id], onDelete: SetNull)
+  sourceImage     KOLImageAsset?        @relation(fields: [sourceImageId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt(sort: Desc)])
   @@index([kolId, createdAt(sort: Desc)])
 }
 

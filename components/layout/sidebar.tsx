@@ -1,6 +1,6 @@
 import type { Route } from "next";
 import Link from "next/link";
-import { Images, LayoutDashboard, Sparkles, UsersRound } from "lucide-react";
+import { Clapperboard, Images, LayoutDashboard, Sparkles, UsersRound, Video } from "lucide-react";
 import { CONTENT_DISABLED } from "@/lib/features";
 import { cn } from "@/lib/utils";
 
@@ -8,7 +8,9 @@ const navItems = [
   { href: "/dashboard", label: "Tong quan", icon: LayoutDashboard },
   { href: "/kols", label: "AI KOL", icon: UsersRound },
   { href: "/images", label: "Hinh anh", icon: Images },
+  { href: "/image-to-video", label: "Image to Video", icon: Video },
   { href: "/kol-ai-studio", label: "KOL AI Studio", icon: Sparkles },
+  { href: "/motion-control-studio", label: "Motion Control", icon: Clapperboard },
   { href: "/contents", label: "Noi dung", icon: Sparkles }
 ] as const satisfies ReadonlyArray<{ href: string; label: string; icon: typeof LayoutDashboard }>;
 

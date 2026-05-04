@@ -40,6 +40,32 @@ type ApplyProductToCharacterInput = {
   kolId?: string;
 };
 
+export type ImageToVideoMode = "standard" | "pro" | "fast";
+export type ImageToVideoAspectRatio = "16:9" | "9:16" | "1:1";
+
+export type ImageToVideoSubmitInput = {
+  image?: File;
+  prompt: string;
+  negative_prompt?: string;
+  model_name: string;
+  duration: number;
+  mode: ImageToVideoMode;
+  cfg_scale: number;
+  aspect_ratio: ImageToVideoAspectRatio;
+  save_to_kol?: boolean;
+  kol_id?: string;
+  source_image_id?: string;
+};
+
+export type ImageToVideoJobStatus = {
+  job_id: string;
+  status: "processing" | "done" | "failed";
+  generated_video?: string | null;
+  thumbnail_url?: string | null;
+  error_message?: string | null;
+  provider_task_id?: string | null;
+};
+
 export async function generateImage({
   prompt,
   quality,
@@ -178,6 +204,57 @@ export async function applyProductToCharacter({
 
   if (!response.ok) {
     throw new Error(data.message ?? "Unable to apply product to character.");
+  }
+
+  return data;
+}
+
+export async function createImageToVideoJob(input: ImageToVideoSubmitInput): Promise<{ job_id: string; status: string }> {
+  const payload = new FormData();
+
+  if (input.image) {
+    payload.append("image", input.image);
+  }
+
+  payload.append("prompt", input.prompt);
+  payload.append("negative_prompt", input.negative_prompt || "");
+  payload.append("model_name", input.model_name);
+  payload.append("duration", String(input.duration));
+  payload.append("mode", input.mode);
+  payload.append("cfg_scale", String(input.cfg_scale));
+  payload.append("aspect_ratio", input.aspect_ratio);
+  payload.append("save_to_kol", String(Boolean(input.save_to_kol)));
+
+  if (input.kol_id) {
+    payload.append("kol_id", input.kol_id);
+  }
+
+  if (input.source_image_id) {
+    payload.append("source_image_id", input.source_image_id);
+  }
+
+  const response = await fetch("/api/image-to-video", {
+    method: "POST",
+    body: payload
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message ?? "Unable to create image-to-video job.");
+  }
+
+  return data;
+}
+
+export async function getImageToVideoJobStatus(jobId: string): Promise<ImageToVideoJobStatus> {
+  const response = await fetch(`/api/video-status/${jobId}`, {
+    method: "GET"
+  });
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.message ?? "Unable to fetch video generation status.");
   }
 
   return data;

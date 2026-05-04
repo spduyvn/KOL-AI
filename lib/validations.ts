@@ -9,6 +9,8 @@ import {
   KOL_IMAGE_FRAMINGS,
   KOL_IMAGE_OUTFIT_PRESETS,
   KOL_STATUSES,
+  IMAGE_TO_VIDEO_DURATIONS,
+  IMAGE_TO_VIDEO_MODES,
   SUPPORTED_LANGUAGES
 } from "@/lib/constants";
 
@@ -102,6 +104,8 @@ export const kolPayloadSchema = z.object({
   slug: z.string().trim().min(2).regex(/^[a-z0-9-]+$/, "Slug phải viết thường và dùng dấu gạch nối"),
   avatarUrl: z.string().trim().min(1, "Ảnh đại diện là bắt buộc"),
   baseImageUrl: z.string().trim().min(1, "Base image là bắt buộc"),
+  videoBasePrompt: z.string().trim().optional().default(""),
+  videoBaseNegativePrompt: z.string().trim().optional().default(""),
   category: enumFrom(KOL_CATEGORIES),
   notes: z.string().trim().optional().default(""),
   status: enumFrom(KOL_STATUSES),
@@ -166,4 +170,19 @@ export const aiStudioImageGenerationSchema = z.object({
   image_size: z.string().trim().min(3).optional().default("1024x1024"),
   quality: z.enum(["low", "medium", "high"]).default("high"),
   kolId: z.string().trim().min(1).optional()
+});
+
+export const imageToVideoPayloadSchema = z.object({
+  prompt: z.string().trim().min(1),
+  negative_prompt: z.string().trim().max(1000).optional().default(""),
+  model_name: z.string().trim().min(1).default("image2video"),
+  duration: z.coerce.number().int().refine((value) => IMAGE_TO_VIDEO_DURATIONS.includes(value as 3 | 5 | 10), {
+    message: "Invalid duration"
+  }),
+  mode: enumFrom(IMAGE_TO_VIDEO_MODES).default("standard"),
+  cfg_scale: z.coerce.number().min(1).max(20).default(7.5),
+  aspect_ratio: z.enum(["16:9", "9:16", "1:1"]).default("16:9"),
+  save_to_kol: z.coerce.boolean().default(false),
+  kol_id: z.string().trim().optional(),
+  source_image_id: z.string().trim().optional()
 });

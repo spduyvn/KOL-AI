@@ -21,6 +21,7 @@ export type KOLDetail = Prisma.KOLGetPayload<{
     knowledgeSources: true;
     socialAccounts: true;
     imageAssets: { orderBy: { createdAt: "desc" } };
+    videoAssets: { orderBy: { createdAt: "desc" } };
     generatedContents: {
       take: 5;
       orderBy: { updatedAt: "desc" };
@@ -52,6 +53,8 @@ export type KOLFormValues = {
   slug: string;
   avatarUrl: string;
   baseImageUrl: string;
+  videoBasePrompt: string;
+  videoBaseNegativePrompt: string;
   status: KOLStatus;
   category: KOLCategory;
   notes: string;

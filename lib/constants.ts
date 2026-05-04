@@ -20,6 +20,8 @@ export const KOL_IMAGE_FRAMINGS = [
   "close_up_portrait"
 ] as const;
 export const PRODUCT_TYPES = ["clothing", "bag", "cosmetic", "small_item"] as const;
+export const IMAGE_TO_VIDEO_DURATIONS = [3, 5, 10] as const;
+export const IMAGE_TO_VIDEO_MODES = ["standard", "pro", "fast"] as const;
 export const SUPPORTED_LANGUAGES = ["vi", "ja"] as const;
 export const CONTENT_TYPES = ["post", "caption", "script", "idea", "reply"] as const;
 export const CONTENT_STATUSES = [

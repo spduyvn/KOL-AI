@@ -234,6 +234,8 @@ export function KOLForm({
       slug: values.slug,
       avatarUrl: values.avatarUrl,
       baseImageUrl: values.baseImageUrl,
+      videoBasePrompt: values.videoBasePrompt,
+      videoBaseNegativePrompt: values.videoBaseNegativePrompt,
       category: values.category,
       notes: values.notes,
       status: values.status,
@@ -570,6 +572,12 @@ export function KOLForm({
           </Field>
           <Field label="Phong cách phản hồi" className="md:col-span-2">
             <Textarea {...register("aiBehaviorResponseStyle", { required: true })} />
+          </Field>
+          <Field label="Video base prompt" helper="Prompt mac dinh cho image-to-video cua KOL nay.">
+            <Textarea className="min-h-40" {...register("videoBasePrompt")} />
+          </Field>
+          <Field label="Video base negative prompt" className="md:col-span-2" helper="Negative prompt mac dinh cho image-to-video cua KOL nay.">
+            <Textarea className="min-h-32" {...register("videoBaseNegativePrompt")} />
           </Field>
           <Field label="Trạng thái">
             <Select options={statusOptions} {...register("status")} />
